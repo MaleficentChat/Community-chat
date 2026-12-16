@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131c">
+  <meta name="description" content="A welcoming place to chat with your community.">
+  <title>Community Chat</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <section class="intro">
+      <div class="brand-mark" aria-hidden="true">C</div>
+      <p class="eyebrow">YOUR SPACE, YOUR COMMUNITY</p>
+      <h1>Good conversations<br><span>start here.</span></h1>
+      <p class="intro-copy">Sign in or create an account to join your community.</p>
+    </section>
+
+    <section class="auth-card" aria-labelledby="auth-title">
+      <div id="auth-view">
+        <div class="tabs" role="tablist" aria-label="Account">
+          <button class="tab active" id="login-tab" type="button" role="tab" aria-selected="true" data-mode="login">Log in</button>
+          <button class="tab" id="register-tab" type="button" role="tab" aria-selected="false" data-mode="register">Create account</button>
+        </div>
+        <h2 id="auth-title">Welcome back</h2>
+        <p class="card-copy" id="auth-subtitle">Enter your details to continue.</p>
+        <form id="auth-form">
+          <div class="field" id="username-field" hidden>
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text" minlength="3" maxlength="24" autocomplete="username" placeholder="Choose a username">
+          </div>
+          <div class="field" id="email-field" hidden>
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com">
+          </div>
+          <div class="field" id="identity-field">
+            <label for="identity">Username or email</label>
+            <input id="identity" name="identity" autocomplete="username" placeholder="Your username or email" required>
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" minlength="8" maxlength="128" autocomplete="current-password" placeholder="At least 8 characters" required>
+          </div>
+          <p class="message" id="message" role="alert" aria-live="polite"></p>
+          <button class="submit" id="submit-button" type="submit">Log in</button>
+        </form>
+        <p class="fine-print">Be respectful. Keep your account details private.</p>
+      </div>
+
+      <div id="signed-in-view" hidden>
+        <p class="eyebrow">YOU'RE SIGNED IN</p>
+        <h2 id="welcome-title">Welcome!</h2>
+        <p class="card-copy">Your account is ready. The community chat space is the next part of the build.</p>
+        <button class="submit secondary" id="logout-button" type="button">Log out</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
