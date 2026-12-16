@@ -16,6 +16,10 @@ let currentUser = null;
 let refreshTimer = null;
 let loadingMessages = false;
 let newestMessageId = "0";
+let peopleTimer = null;
+let peopleTab = "online";
+let peopleUsers = [];
+let peopleLoading = false;
 
 function setMessage(text) {
   message.textContent = text;
@@ -62,8 +66,12 @@ function showUser(user) {
   if (signedIn) {
     document.querySelector("#signed-in-as").textContent = user.username;
     startChat();
+    sendPresenceHeartbeat();
+    startPeoplePresence();
   } else {
     stopChat();
+    stopPeoplePresence();
+    closePeoplePanel();
   }
 }
 
@@ -199,6 +207,112 @@ document.querySelector("#logout-button").addEventListener("click", async () => {
     setMode("login");
   }
 });
+
+
+async function sendPresenceHeartbeat() {
+  if (!currentUser) return;
+  try { await request("/api/presence/heartbeat", { method: "POST", body: "{}" }); } catch {}
+}
+function startPeoplePresence() {
+  stopPeoplePresence();
+  peopleTimer = setInterval(() => {
+    sendPresenceHeartbeat();
+    if (!document.querySelector("#people-panel").classList.contains("open")) return;
+    loadPeople();
+  }, 30000);
+}
+function stopPeoplePresence() {
+  if (peopleTimer) clearInterval(peopleTimer);
+  peopleTimer = null;
+}
+function openPeoplePanel() {
+  const panel = document.querySelector("#people-panel");
+  panel.classList.add("open");
+  panel.setAttribute("aria-hidden", "false");
+  document.querySelector("#people-backdrop").hidden = false;
+  document.querySelector("#people-toggle").setAttribute("aria-expanded", "true");
+  loadPeople();
+}
+function closePeoplePanel() {
+  const panel = document.querySelector("#people-panel");
+  if (!panel) return;
+  panel.classList.remove("open");
+  panel.setAttribute("aria-hidden", "true");
+  document.querySelector("#people-backdrop").hidden = true;
+  document.querySelector("#people-toggle").setAttribute("aria-expanded", "false");
+}
+function renderPeople() {
+  const query = document.querySelector("#people-search").value.trim().toLowerCase();
+  const online = peopleUsers.filter(user => user.online);
+  const offline = peopleUsers.filter(user => !user.online);
+  document.querySelector("#people-count").textContent = online.length;
+  document.querySelector("#people-online-count").textContent = online.length;
+  document.querySelector("#people-total-count").textContent = peopleUsers.length;
+  let users = peopleTab === "online" ? online : peopleTab === "offline" ? offline : peopleUsers;
+  if (query) users = users.filter(user => user.username.toLowerCase().includes(query));
+  const list = document.querySelector("#people-list");
+  if (!users.length) {
+    const empty = document.createElement("p");
+    empty.className = "people-empty";
+    empty.textContent = query ? "No members match your search." : peopleTab === "online" ? "Nobody is online right now." : "No members to show.";
+    list.replaceChildren(empty);
+    return;
+  }
+  const fragment = document.createDocumentFragment();
+  for (const user of users) {
+    const row = document.createElement("div");
+    row.className = "people-member";
+    const avatar = document.createElement("span");
+    avatar.className = "people-avatar";
+    avatar.textContent = user.username.slice(0, 1).toUpperCase();
+    const identity = document.createElement("span");
+    identity.className = "people-identity";
+    const name = document.createElement("strong");
+    name.textContent = user.username;
+    const status = document.createElement("small");
+    status.textContent = user.online ? "Online" : "Offline";
+    identity.append(name, status);
+    const dot = document.createElement("i");
+    dot.className = "people-status-dot" + (user.online ? " is-online" : "");
+    dot.setAttribute("aria-label", user.online ? "Online" : "Offline");
+    row.append(avatar, identity, dot);
+    fragment.append(row);
+  }
+  list.replaceChildren(fragment);
+}
+async function loadPeople() {
+  if (!currentUser || peopleLoading) return;
+  peopleLoading = true;
+  try {
+    const data = await request("/api/people");
+    peopleUsers = data.users || [];
+    renderPeople();
+  } catch (error) {
+    const empty = document.createElement("p");
+    empty.className = "people-empty";
+    empty.textContent = error.message;
+    document.querySelector("#people-list").replaceChildren(empty);
+  } finally {
+    peopleLoading = false;
+  }
+}
+document.querySelector("#people-toggle").addEventListener("click", () => {
+  document.querySelector("#people-panel").classList.contains("open") ? closePeoplePanel() : openPeoplePanel();
+});
+document.querySelector("#people-close").addEventListener("click", closePeoplePanel);
+document.querySelector("#people-backdrop").addEventListener("click", closePeoplePanel);
+document.querySelectorAll(".people-tab").forEach(button => button.addEventListener("click", () => {
+  peopleTab = button.dataset.peopleTab;
+  document.querySelectorAll(".people-tab").forEach(tab => {
+    const active = tab === button;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-selected", String(active));
+  });
+  renderPeople();
+}));
+document.querySelector("#people-search").addEventListener("input", renderPeople);
+document.addEventListener("keydown", event => { if (event.key === "Escape") closePeoplePanel(); });
+window.addEventListener("focus", sendPresenceHeartbeat);
 
 request("/api/auth/me")
   .then(data => showUser(data.user))
