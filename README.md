@@ -8,6 +8,9 @@ A clean, standalone community chat application. This repository does not depend 
 - Username or email login
 - One simple shared Main Chat room
 - Send and view messages stored in PostgreSQL
+- A People side panel with online, all-member, and offline tabs
+- Member search and live online-presence indicators
+- Automatic presence heartbeats while signed in
 - Automatic message refresh while the chat is open
 - Scrypt password hashing and server-side PostgreSQL sessions
 - HTTP-only, SameSite cookies and basic rate limiting
@@ -38,6 +41,8 @@ The server creates the users, messages, and session tables automatically on star
 - `POST /api/auth/logout` — log out
 - `GET /api/chat/messages` — load the latest 60 messages (login required)
 - `POST /api/chat/messages` — send a message (login required)
+- `GET /api/people` — list members and online status (login required)
+- `POST /api/presence/heartbeat` — update the signed-in member's online presence
 
 Messages are limited to 1000 characters.
 
