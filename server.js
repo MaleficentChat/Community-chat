@@ -69,6 +69,7 @@ async function initializeDatabase() {
     )
   `);
   await pool.query("CREATE INDEX IF NOT EXISTS messages_created_at_idx ON messages (created_at DESC, id DESC)");
+  await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ");
 }
 
 function publicUser(user) {
@@ -120,6 +121,7 @@ app.post("/api/auth/register", authLimiter, async (req, res, next) => {
     );
     await regenerateSession(req);
     req.session.userId = result.rows[0].id;
+    await pool.query("UPDATE users SET last_seen_at = NOW() WHERE id = $1", [result.rows[0].id]);
     res.status(201).json({ user: publicUser(result.rows[0]) });
   } catch (error) {
     if (error.code === "23505") return res.status(409).json({ error: "That username or email is already registered." });
@@ -140,6 +142,7 @@ app.post("/api/auth/login", authLimiter, async (req, res, next) => {
     if (!user || !(await verifyPassword(password, user.password_hash))) return res.status(401).json({ error: "Incorrect login details." });
     await regenerateSession(req);
     req.session.userId = user.id;
+    await pool.query("UPDATE users SET last_seen_at = NOW() WHERE id = $1", [user.id]);
     res.json({ user: publicUser(user) });
   } catch (error) {
     next(error);
@@ -151,6 +154,7 @@ app.get("/api/auth/me", async (req, res, next) => {
     if (!req.session.userId) return res.json({ user: null });
     const result = await pool.query("SELECT id, username, created_at FROM users WHERE id = $1", [req.session.userId]);
     if (!result.rows[0]) return req.session.destroy(() => res.json({ user: null }));
+    await pool.query("UPDATE users SET last_seen_at = NOW() WHERE id = $1", [result.rows[0].id]);
     res.json({ user: publicUser(result.rows[0]) });
   } catch (error) {
     next(error);
@@ -193,6 +197,39 @@ app.post("/api/chat/messages", requireUser, messageLimiter, async (req, res, nex
     res.status(201).json({ message: {
       id: row.id, content: row.content, username: req.currentUser.username, createdAt: row.created_at
     } });
+  } catch (error) {
+    next(error);
+  }
+});
+
+
+app.post("/api/presence/heartbeat", requireUser, async (req, res, next) => {
+  try {
+    await pool.query("UPDATE users SET last_seen_at = NOW() WHERE id = $1", [req.currentUser.id]);
+    res.json({ success: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get("/api/people", requireUser, async (req, res, next) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, username, created_at, last_seen_at,
+              (last_seen_at IS NOT NULL AND last_seen_at > NOW() - INTERVAL '75 seconds') AS online
+       FROM users
+       ORDER BY online DESC, username_normalized ASC
+       LIMIT 500`
+    );
+    res.json({
+      users: result.rows.map(user => ({
+        id: user.id,
+        username: user.username,
+        createdAt: user.created_at,
+        online: user.online,
+        lastSeenAt: user.last_seen_at
+      }))
+    });
   } catch (error) {
     next(error);
   }
