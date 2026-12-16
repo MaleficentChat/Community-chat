@@ -142,3 +142,33 @@ input::placeholder { color: #73798d; }
   .messages { min-height: 300px; max-height: calc(100dvh - 265px); }
   .room-heading h2 { font-size: 19px; }
 }
+
+
+/* People panel — clean adaptation of the original side-panel layout. */
+.people-toggle{display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid #3b4157;border-radius:9px;background:#22283a;color:#e5e7f1;font-size:12px;font-weight:700;cursor:pointer}
+.people-toggle span{display:grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#7770e8;color:#fff;font-size:10px}
+.people-backdrop{position:fixed;inset:0;z-index:50;background:rgba(3,5,12,.55);backdrop-filter:blur(2px)}
+.people-backdrop[hidden]{display:none}
+.people-panel{position:fixed;z-index:51;top:0;right:0;bottom:0;width:min(360px,92vw);display:flex;flex-direction:column;background:#171b28;border-left:1px solid #30364a;box-shadow:-18px 0 55px rgba(0,0,0,.35);transform:translateX(105%);transition:transform .2s ease;visibility:hidden}
+.people-panel.open{transform:translateX(0);visibility:visible}
+.people-panel-header{display:flex;align-items:center;justify-content:space-between;padding:19px 18px 15px;border-bottom:1px solid #2d3346}
+.people-panel-header h2{margin:0;font-size:19px;letter-spacing:-.03em}
+.people-panel-header p{margin:5px 0 0;color:#9299ad;font-size:12px}
+.people-close{width:34px;height:34px;border:1px solid #3b4157;border-radius:9px;background:#22283a;color:#f4f5fb;font-size:23px;line-height:1;cursor:pointer}
+.people-tabs{display:flex;gap:5px;padding:12px 13px 0;border-bottom:1px solid #2d3346;overflow-x:auto}
+.people-tab{flex:1;min-width:max-content;padding:10px 11px;border:0;border-bottom:2px solid transparent;background:transparent;color:#969db0;font-size:12px;font-weight:700;cursor:pointer}
+.people-tab.active{border-bottom-color:#9189ff;color:#f4f5fb}
+.people-search-wrap{padding:13px 14px}
+.people-search-wrap input{width:100%;padding:11px 12px;border:1px solid #383e52;border-radius:10px;background:#131824;color:#f4f5fb}
+.people-list{flex:1;min-height:0;overflow-y:auto;padding:0 8px 12px}
+.people-member{display:flex;align-items:center;gap:11px;padding:11px 10px;border-bottom:1px solid rgba(255,255,255,.045);border-radius:9px}
+.people-member:hover{background:rgba(255,255,255,.035)}
+.people-avatar{flex:0 0 38px;width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:#343452;color:#c7c1ff;font-size:14px;font-weight:800}
+.people-identity{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.people-identity strong{overflow:hidden;color:#e6e8f2;font-size:13px;text-overflow:ellipsis;white-space:nowrap}
+.people-identity small{color:#858da2;font-size:11px}
+.people-status-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#687084}
+.people-status-dot.is-online{background:#66d6a0;box-shadow:0 0 0 3px rgba(102,214,160,.1)}
+.people-empty{margin:0;padding:36px 16px;color:#858da2;font-size:13px;text-align:center}
+@media(max-width:600px){.people-toggle{padding:8px 9px;font-size:11px}.people-panel{top:0;width:min(360px,100vw)}}
+@media(prefers-reduced-motion:reduce){.people-panel{transition:none}}
