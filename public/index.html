@@ -57,6 +57,7 @@
         </div>
         <div class="header-actions">
           <span class="signed-in-as" id="signed-in-as"></span>
+          <button class="people-toggle" id="people-toggle" type="button" aria-expanded="false" aria-controls="people-panel">♟ People <span id="people-count">0</span></button>
           <button class="logout-button" id="logout-button" type="button">Log out</button>
         </div>
       </header>
@@ -73,6 +74,20 @@
         <p class="composer-hint">Enter to send · Shift + Enter for a new line</p>
         <p class="chat-error" id="chat-error" role="alert"></p>
       </div>
+      <div class="people-backdrop" id="people-backdrop" hidden></div>
+      <aside class="people-panel" id="people-panel" aria-label="People" aria-hidden="true">
+        <header class="people-panel-header">
+          <div><h2>People</h2><p><span id="people-online-count">0</span> online · <span id="people-total-count">0</span> members</p></div>
+          <button class="people-close" id="people-close" type="button" aria-label="Close People panel">×</button>
+        </header>
+        <div class="people-tabs" role="tablist" aria-label="Member filter">
+          <button type="button" class="people-tab active" data-people-tab="online" role="tab" aria-selected="true">Online</button>
+          <button type="button" class="people-tab" data-people-tab="all" role="tab" aria-selected="false">All members</button>
+          <button type="button" class="people-tab" data-people-tab="offline" role="tab" aria-selected="false">Offline</button>
+        </div>
+        <div class="people-search-wrap"><input id="people-search" type="search" placeholder="Search members…" aria-label="Search members"></div>
+        <div class="people-list" id="people-list" aria-live="polite"><p class="people-empty">Loading members…</p></div>
+      </aside>
     </section>
   </main>
 </body>
