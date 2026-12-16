@@ -9,7 +9,7 @@ const path = require("node:path");
 const { rateLimit } = require("express-rate-limit");
 
 const app = express();
-const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.PGSSLMODE === "disable" ? false : { rejectUnauthorized: false } });
+const pool = new Pool({ connectionString: process.env.DATABASE_URL, options: "-c search_path=community_chat,public", ssl: process.env.PGSSLMODE === "disable" ? false : { rejectUnauthorized: false } });
 const PgStore = connectPgSimple(session);
 const scrypt = promisify(scryptCallback);
 const isProduction = process.env.NODE_ENV === "production";
@@ -25,7 +25,7 @@ app.use(express.json({ limit: "20kb" }));
 app.use(express.urlencoded({ extended: false, limit: "20kb" }));
 
 app.use(session({
-  store: new PgStore({ pool, tableName: "user_sessions", createTableIfMissing: true }),
+  store: new PgStore({ pool, schemaName: "community_chat", tableName: "user_sessions", createTableIfMissing: true }),
   name: "communitychat.sid",
   secret: process.env.SESSION_SECRET,
   resave: false,
@@ -49,6 +49,8 @@ const messageLimiter = rateLimit({
 });
 
 async function initializeDatabase() {
+  // Keep Community-chat isolated from the legacy app even though both use the same Render database.
+  await pool.query("CREATE SCHEMA IF NOT EXISTS community_chat");
   await pool.query(`
     CREATE TABLE IF NOT EXISTS users (
       id BIGSERIAL PRIMARY KEY,
