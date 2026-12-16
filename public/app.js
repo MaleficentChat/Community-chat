@@ -2,15 +2,24 @@ const form = document.querySelector("#auth-form");
 const message = document.querySelector("#message");
 const submitButton = document.querySelector("#submit-button");
 const authView = document.querySelector("#auth-view");
-const signedInView = document.querySelector("#signed-in-view");
+const authCard = document.querySelector("#auth-card");
+const intro = document.querySelector("#intro");
+const chatApp = document.querySelector("#chat-app");
 const tabs = [...document.querySelectorAll(".tab")];
+const messagesElement = document.querySelector("#messages");
+const messageForm = document.querySelector("#message-form");
+const messageInput = document.querySelector("#message-input");
+const sendButton = document.querySelector("#send-button");
+const chatError = document.querySelector("#chat-error");
 let mode = "login";
+let currentUser = null;
+let refreshTimer = null;
+let loadingMessages = false;
+let newestMessageId = "0";
 
-function setMessage(text, success = false) {
+function setMessage(text) {
   message.textContent = text;
-  message.classList.toggle("success", success);
 }
-
 function setMode(nextMode) {
   mode = nextMode;
   const registering = mode === "register";
@@ -31,14 +40,7 @@ function setMode(nextMode) {
   });
   setMessage("");
 }
-
 tabs.forEach(tab => tab.addEventListener("click", () => setMode(tab.dataset.mode)));
-
-function showUser(user) {
-  authView.hidden = Boolean(user);
-  signedInView.hidden = !user;
-  if (user) document.querySelector("#welcome-title").textContent = `Welcome, ${user.username}!`;
-}
 
 async function request(url, options = {}) {
   const response = await fetch(url, {
@@ -49,6 +51,91 @@ async function request(url, options = {}) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "Request failed. Please try again.");
   return data;
+}
+
+function showUser(user) {
+  currentUser = user;
+  const signedIn = Boolean(user);
+  authCard.hidden = signedIn;
+  intro.hidden = signedIn;
+  chatApp.hidden = !signedIn;
+  if (signedIn) {
+    document.querySelector("#signed-in-as").textContent = user.username;
+    startChat();
+  } else {
+    stopChat();
+  }
+}
+
+function formatTime(value) {
+  const date = new Date(value);
+  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+function renderMessages(items) {
+  const wasNearBottom = messagesElement.scrollHeight - messagesElement.scrollTop - messagesElement.clientHeight < 100;
+  const fragment = document.createDocumentFragment();
+  if (!items.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty-chat";
+    empty.textContent = "No messages yet. Start the conversation!";
+    fragment.append(empty);
+  } else {
+    for (const item of items) {
+      const article = document.createElement("article");
+      article.className = "chat-message";
+      article.dataset.messageId = item.id;
+      const avatar = document.createElement("div");
+      avatar.className = "message-avatar";
+      avatar.textContent = (item.username || "?").slice(0, 1).toUpperCase();
+      const body = document.createElement("div");
+      body.className = "message-body";
+      const meta = document.createElement("div");
+      meta.className = "message-meta";
+      const username = document.createElement("strong");
+      username.textContent = item.username;
+      const time = document.createElement("time");
+      time.dateTime = item.createdAt;
+      time.textContent = formatTime(item.createdAt);
+      const content = document.createElement("p");
+      content.textContent = item.content;
+      meta.append(username, time);
+      body.append(meta, content);
+      article.append(avatar, body);
+      fragment.append(article);
+    }
+  }
+  messagesElement.replaceChildren(fragment);
+  if (wasNearBottom) messagesElement.scrollTop = messagesElement.scrollHeight;
+  if (items.length) newestMessageId = String(items[items.length - 1].id);
+}
+
+async function loadMessages() {
+  if (loadingMessages || !currentUser) return;
+  loadingMessages = true;
+  try {
+    const data = await request("/api/chat/messages");
+    renderMessages(data.messages || []);
+    chatError.textContent = "";
+  } catch (error) {
+    chatError.textContent = error.message;
+    if (error.message.toLowerCase().includes("log in")) showUser(null);
+  } finally {
+    loadingMessages = false;
+  }
+}
+
+function startChat() {
+  if (refreshTimer) clearInterval(refreshTimer);
+  loadMessages();
+  refreshTimer = setInterval(loadMessages, 4000);
+}
+function stopChat() {
+  if (refreshTimer) clearInterval(refreshTimer);
+  refreshTimer = null;
+  loadingMessages = false;
+  messagesElement.replaceChildren();
+  newestMessageId = "0";
 }
 
 form.addEventListener("submit", async event => {
@@ -62,8 +149,8 @@ form.addEventListener("submit", async event => {
     : { identity: values.get("identity"), password: values.get("password") };
   try {
     const data = await request(`/api/auth/${mode}`, { method: "POST", body: JSON.stringify(payload) });
-    showUser(data.user);
     form.reset();
+    showUser(data.user);
   } catch (error) {
     setMessage(error.message);
   } finally {
@@ -72,13 +159,44 @@ form.addEventListener("submit", async event => {
   }
 });
 
+messageForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const content = messageInput.value.trim();
+  if (!content) return;
+  sendButton.disabled = true;
+  chatError.textContent = "";
+  try {
+    await request("/api/chat/messages", { method: "POST", body: JSON.stringify({ content }) });
+    messageInput.value = "";
+    messageInput.style.height = "auto";
+    await loadMessages();
+    messagesElement.scrollTop = messagesElement.scrollHeight;
+  } catch (error) {
+    chatError.textContent = error.message;
+  } finally {
+    sendButton.disabled = false;
+    messageInput.focus();
+  }
+});
+
+messageInput.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    messageForm.requestSubmit();
+  }
+});
+messageInput.addEventListener("input", () => {
+  messageInput.style.height = "auto";
+  messageInput.style.height = Math.min(messageInput.scrollHeight, 140) + "px";
+});
+
 document.querySelector("#logout-button").addEventListener("click", async () => {
   try {
     await request("/api/auth/logout", { method: "POST", body: "{}" });
+  } finally {
     showUser(null);
+    form.reset();
     setMode("login");
-  } catch (error) {
-    showUser(null);
   }
 });
 
